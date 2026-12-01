@@ -110,3 +110,7 @@ def list_players(
         result.append(validated_player)
 
     return result
+
+from app.rag.api import router as rag_router
+
+app.include_router(rag_router)
