@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from typing import Annotated
 
@@ -10,11 +11,34 @@ from services import (
     get_players,
 )
 
+from app.rag.observability import (
+    RagObservabilityMiddleware,
+)
+
+from contextlib import asynccontextmanager
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s %(name)s:%(lineno)d %(message)s",
+)
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifespan context manager for FastAPI app."""
+    # Perform any startup tasks here
+    logger.info("服务已成功启动")
+    yield
+    # Perform any shutdown tasks here
+
 
 app = FastAPI(
     title="GameOps AI",
     description="Game Operations AI Backend",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 
@@ -114,3 +138,7 @@ def list_players(
 from app.rag.api import router as rag_router
 
 app.include_router(rag_router)
+
+app.add_middleware(
+    RagObservabilityMiddleware
+)
