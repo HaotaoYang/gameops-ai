@@ -76,3 +76,22 @@ class RagAnswerResponse(BaseModel):
     model_called: bool
 
     issues: list[str]
+
+class RagErrorResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+    )
+
+    status: Literal["failed"] = "failed"
+
+    code: Literal[
+        "MODEL_TIMEOUT",
+        "MODEL_UNAVAILABLE",
+        "MODEL_RATE_LIMITED",
+        "SERVICE_UNAVAILABLE",
+    ]
+
+    message: str
+
+    retryable: bool
