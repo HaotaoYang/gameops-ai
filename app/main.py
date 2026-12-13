@@ -21,6 +21,10 @@ from app.rag.cached_api import (
     router as cached_rag_router,
 )
 
+from app.rag.readiness_api import (
+    router as readiness_router,
+)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(levelname)s %(name)s:%(lineno)d %(message)s",
@@ -148,3 +152,5 @@ app.add_middleware(
 )
 
 app.include_router(cached_rag_router)
+
+app.include_router(readiness_router)
