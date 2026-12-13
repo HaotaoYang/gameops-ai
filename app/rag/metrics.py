@@ -23,8 +23,14 @@ TRACE_FIELDS = frozenset({
     "duration_ms",
 })
 
+CACHE_TRACE_FIELDS = frozenset({
+    "cache_hit",
+    "shared_flight",
+})
+
 RAG_STATUSES = frozenset({
     "answered",
+    "auth_error",
     "insufficient_evidence",
     "rejected",
     "failed",
@@ -65,6 +71,10 @@ class RagMetrics:
     latency_all: LatencyStats
     latency_success: LatencyStats
 
+    cache_hit_count: int
+    shared_flight_count: int
+    cache_observed_count: int
+
 
 def validate_trace_event(event: dict) -> dict:
     """Validate Day38's fixed, safe log schema."""
@@ -72,9 +82,40 @@ def validate_trace_event(event: dict) -> dict:
     if not isinstance(event, dict):
         raise ValueError("追踪事件必须是对象")
 
-    if set(event) != TRACE_FIELDS:
+    fields = set(event)
+
+    legacy_fields = TRACE_FIELDS
+
+    cached_fields = (
+        TRACE_FIELDS | CACHE_TRACE_FIELDS
+    )
+
+    if fields == legacy_fields:
+        if event["route"] != "/rag/ask":
+            raise ValueError(
+                "旧日志协议仅适用于原RAG端点"
+            )
+
+    elif fields == cached_fields:
+        if event["route"] != "/rag/ask-cached":
+            raise ValueError(
+                "缓存日志接口路径不合法"
+            )
+
+        for name in CACHE_TRACE_FIELDS:
+            value = event[name]
+
+            if (
+                value is not None
+                and type(value) is not bool
+            ):
+                raise ValueError(
+                    "缓存状态字段类型不合法"
+                )
+
+    else:
         raise ValueError(
-            "追踪事件字段与Day38协议不一致"
+            "追踪事件字段与协议不一致"
         )
 
     if event["event"] != "rag_request":
@@ -103,7 +144,10 @@ def validate_trace_event(event: dict) -> dict:
     if event["method"] != "POST":
         raise ValueError("HTTP方法不合法")
 
-    if event["route"] != "/rag/ask":
+    if event["route"] not in {
+        "/rag/ask",
+        "/rag/ask-cached",
+    }:
         raise ValueError("接口路径不合法")
 
     status = event["http_status"]
@@ -348,6 +392,28 @@ def summarize_rag_metrics(
         if 200 <= item["http_status"] < 300
     ]
 
+    cache_records = [
+        item
+        for item in records
+        if item["route"] == "/rag/ask-cached"
+    ]
+
+    cache_hit_count = sum(
+        item["cache_hit"] is True
+        for item in cache_records
+    )
+
+    shared_flight_count = sum(
+        item["shared_flight"] is True
+        for item in cache_records
+    )
+
+    cache_observed_count = sum(
+        item["cache_hit"] is not None
+        and item["shared_flight"] is not None
+        for item in cache_records
+    )
+
     return RagMetrics(
         total_requests=total,
 
@@ -383,4 +449,7 @@ def summarize_rag_metrics(
         latency_success=calculate_latency(
             durations_success
         ),
+        cache_hit_count=cache_hit_count,
+        shared_flight_count=shared_flight_count,
+        cache_observed_count=cache_observed_count,
     )

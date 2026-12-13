@@ -17,6 +17,10 @@ from app.rag.observability import (
 
 from contextlib import asynccontextmanager
 
+from app.rag.cached_api import (
+    router as cached_rag_router,
+)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(levelname)s %(name)s:%(lineno)d %(message)s",
@@ -142,3 +146,5 @@ app.include_router(rag_router)
 app.add_middleware(
     RagObservabilityMiddleware
 )
+
+app.include_router(cached_rag_router)

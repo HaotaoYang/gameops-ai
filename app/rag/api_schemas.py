@@ -95,3 +95,22 @@ class RagErrorResponse(BaseModel):
     message: str
 
     retryable: bool
+
+class RagExecutionResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+    )
+
+    cache_hit: bool
+    shared_flight: bool
+
+    model_called_this_request: bool | None
+
+    retrieved_count_this_request: (
+        int | None
+    ) = Field(default=None, ge=0)
+
+
+class CachedRagAnswerResponse(RagAnswerResponse):
+    execution: RagExecutionResponse

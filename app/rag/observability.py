@@ -42,7 +42,12 @@ class RagObservabilityMiddleware:
             return
 
         # Only trace the RAG endpoint for now.
-        if scope.get("path") != "/rag/ask":
+        path = scope.get("path")
+
+        if path not in {
+            "/rag/ask",
+            "/rag/ask-cached",
+        }:
             await self.app(
                 scope,
                 receive,
@@ -82,6 +87,11 @@ class RagObservabilityMiddleware:
                     f"{duration_ms:.3f}"
                 )
 
+                if path == "/rag/ask-cached":
+                    headers["Cache-Control"] = (
+                        "private, no-store"
+                    )
+
             await send(message)
 
         try:
@@ -96,24 +106,21 @@ class RagObservabilityMiddleware:
                 time.perf_counter() - started
             ) * 1000
 
-            rag_status = state.get(
-                "rag_status"
-            )
+            rag_status = state.get("rag_status")
 
             if rag_status is None:
                 if http_status == 422:
                     rag_status = "validation_error"
+                elif http_status in {401, 403}:
+                    rag_status = "auth_error"
                 else:
                     rag_status = "unhandled_error"
 
-            # All fields are server-controlled.
-            # Never include question, answer, raw URL,
-            # exception message, API key or credentials.
             event = {
                 "event": "rag_request",
                 "request_id": request_id,
                 "method": scope["method"],
-                "route": "/rag/ask",
+                "route": path,
                 "http_status": http_status,
                 "rag_status": rag_status,
                 "retrieved_count": state.get(
@@ -130,6 +137,17 @@ class RagObservabilityMiddleware:
                     3,
                 ),
             }
+
+            # Preserve the exact old log format for /rag/ask.
+            # Only the new endpoint adds these two fields.
+            if path == "/rag/ask-cached":
+                event["cache_hit"] = state.get(
+                    "cache_hit"
+                )
+
+                event["shared_flight"] = state.get(
+                    "shared_flight"
+                )
 
             logger.info(
                 "rag_request %s",
