@@ -48,6 +48,7 @@ def inspect_readiness(
         "production",
     }:
         issues.append("INVALID_ENVIRONMENT")
+        environment = "unknown"
 
     model_mode = settings.get(
         "RAG_MODEL_MODE",
