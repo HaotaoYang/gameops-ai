@@ -122,6 +122,11 @@ def main():
 
                 print()
 
+        result = graph.invoke(initial_state)
+
+        print("=== 直接获取最终结果 ===")
+        print(result["answer"])
+
     print("=== 工作流执行完成 ===")
 
 
