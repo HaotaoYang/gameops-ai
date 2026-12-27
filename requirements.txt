@@ -10,3 +10,7 @@ llama-index-core==0.14.26
 llama-index-embeddings-ollama==0.11.0
 llama-index-vector-stores-postgres==0.10.0
 httpx[socks]>=0.28,<1
+
+# Day48-F: Local Reranker
+torch>=2.6,<3
+sentence-transformers>=5.1,<6

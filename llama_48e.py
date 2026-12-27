@@ -320,11 +320,8 @@ def main():
         # ----------------------------------
 
         index = VectorStoreIndex.from_vector_store(
-
             store,
-
             embed_model=model,
-
         )
 
         # ----------------------------------
@@ -332,9 +329,7 @@ def main():
         # ----------------------------------
 
         retriever = index.as_retriever(
-
             similarity_top_k=3,
-
         )
 
         rows = []
@@ -343,21 +338,15 @@ def main():
         # 使用Day48-D的12个测试问题
         # ----------------------------------
 
-        for n, (q, gold) in enumerate(
-            TEST,
-            1,
-        ):
+        for n, (q, gold) in enumerate(TEST, 1):
 
             # 使用LlamaIndex调用真实BGE-M3
             v = model.get_query_embedding(q)
 
             # 复用同一个问题向量
             bundle = QueryBundle(
-
                 query_str=q,
-
                 embedding=v,
-
             )
 
             # LlamaIndex框架检索 从 data_gameops48e 表中检索相似度最高的3条数据
